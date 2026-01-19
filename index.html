@@ -896,10 +896,9 @@
             const card = document.getElementById('questionCard');
             
             let optionsHTML = q.options.map((opt, i) => `
-                <label class="option" onclick="selectOption(${i}, ${opt.score})">
-                    <input type="radio" name="q${index}" value="${opt.score}">
+                <div class="option" data-index="${i}" data-score="${opt.score}">
                     ${opt.text}
-                </label>
+                </div>
             `).join('');
 
             card.innerHTML = `
@@ -908,12 +907,21 @@
                 <div class="options">${optionsHTML}</div>
             `;
 
+            // 给选项绑定点击事件
+            const options = card.querySelectorAll('.option');
+            options.forEach(opt => {
+                opt.addEventListener('click', function() {
+                    const optionIndex = parseInt(this.dataset.index);
+                    const score = parseInt(this.dataset.score);
+                    selectOption(optionIndex, score, options);
+                });
+            });
+
             document.getElementById('currentQ').textContent = index + 1;
             document.getElementById('progressFill').style.width = ((index + 1) / 15 * 100) + '%';
         }
 
-        function selectOption(optionIndex, score) {
-            const options = document.querySelectorAll('.option');
+        function selectOption(optionIndex, score, options) {
             options.forEach((opt, i) => {
                 opt.classList.toggle('selected', i === optionIndex);
             });
@@ -945,13 +953,19 @@
             document.getElementById('quizPage').style.display = 'none';
             document.getElementById('resultPage').style.display = 'block';
 
-            const totalScore = answers.reduce((a, b) => a + b, 0);
+            // 确保所有答案都是数字，undefined转为0
+            const safeAnswers = answers.map(a => a || 0);
+            const totalScore = safeAnswers.reduce((a, b) => a + b, 0);
             
             // 计算各维度最终分数
-            const skillScore = answers.slice(0, 4).reduce((a, b) => a + b, 0);
-            const driveScore = answers.slice(4, 8).reduce((a, b) => a + b, 0);
-            const resourceScore = answers.slice(8, 11).reduce((a, b) => a + b, 0);
-            const actionScore = answers.slice(11, 15).reduce((a, b) => a + b, 0);
+            const skillScore = safeAnswers.slice(0, 4).reduce((a, b) => a + b, 0);
+            const driveScore = safeAnswers.slice(4, 8).reduce((a, b) => a + b, 0);
+            const resourceScore = safeAnswers.slice(8, 11).reduce((a, b) => a + b, 0);
+            const actionScore = safeAnswers.slice(11, 15).reduce((a, b) => a + b, 0);
+
+            console.log('答案数组:', safeAnswers);
+            console.log('总分:', totalScore);
+            console.log('技能:', skillScore, '自驱:', driveScore, '资源:', resourceScore, '行动:', actionScore);
 
             let result;
             if (totalScore <= 26) {
